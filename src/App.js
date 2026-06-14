@@ -1,3 +1,4 @@
+```javascript
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import Webcam from 'react-webcam';
@@ -12,6 +13,7 @@ function App() {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [movies, setMovies] = useState([]);
+  const [searchResults, setSearchResults] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
   const [showCamera, setShowCamera] = useState(false);
   const [cameraMode, setCameraMode] = useState('');
@@ -36,6 +38,22 @@ function App() {
     try {
       const res = await axios.get(`${API}/profiles?user_id=1`);
       setProfiles(res.data);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  const searchMovies = async (text) => {
+    setSearch(text);
+
+    if (text.trim() === '') {
+      setSearchResults([]);
+      return;
+    }
+
+    try {
+      const res = await axios.get(`${API}/search?query=${encodeURIComponent(text)}`);
+      setSearchResults(res.data);
     } catch (err) {
       console.log(err);
     }
@@ -100,20 +118,21 @@ function App() {
     }
   };
 
-  const filteredMovies = movies.filter(m =>
-    m.title.toLowerCase().includes(search.toLowerCase()) ||
-    m.genre.toLowerCase().includes(search.toLowerCase())
-  );
+  const displayedMovies = search.trim() === '' ? movies : searchResults;
 
   const MovieCard = ({ movie }) => (
-    <div className="content-card" onClick={() => setSelectedMovie(movie)} style={{cursor: 'pointer'}}>
-      {movie.thumbnail ? (
-        <img src={movie.thumbnail} alt={movie.title} style={{width: '100%', height: '150px', objectFit: 'cover', borderRadius: '4px'}} />
+    <div className="content-card" onClick={() => setSelectedMovie(movie)} style={{ cursor: 'pointer' }}>
+      {(movie.thumbnail || movie.poster) ? (
+        <img
+          src={movie.thumbnail || movie.poster}
+          alt={movie.title}
+          style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '4px' }}
+        />
       ) : (
         <div className="thumbnail"></div>
       )}
       <p>{movie.title}</p>
-      <span className="genre">{movie.genre}</span>
+      <span className="genre">{movie.genre || movie.media_type || 'movie'}</span>
     </div>
   );
 
@@ -124,7 +143,7 @@ function App() {
           <h1 className="logo">SmartView</h1>
           <div className="auth-box">
             <h2>Sign In</h2>
-            {error && <p style={{color: 'red'}}>{error}</p>}
+            {error && <p style={{ color: 'red' }}>{error}</p>}
             <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
             <button onClick={handleLogin}>Sign In</button>
@@ -138,7 +157,7 @@ function App() {
           <h1 className="logo">SmartView</h1>
           <div className="auth-box">
             <h2>Sign Up</h2>
-            {error && <p style={{color: 'red'}}>{error}</p>}
+            {error && <p style={{ color: 'red' }}>{error}</p>}
             <input type="text" placeholder="Full Name" value={name} onChange={(e) => setName(e.target.value)} />
             <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -152,22 +171,23 @@ function App() {
         <div className="home-container">
           <nav className="navbar">
             <h1 className="logo">SmartView</h1>
-            <div style={{display: 'flex', flex: 1, padding: '0 20px'}}>
+            <div style={{ display: 'flex', flex: 1, padding: '0 20px' }}>
               <input
                 type="text"
-                placeholder="🔍 Search movies, genres..."
+                placeholder="🔍 Search Hollywood, Bollywood, Tollywood, series..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{width: '100%', padding: '8px 16px', borderRadius: '20px', border: 'none', background: '#333', color: 'white', fontSize: '14px', outline: 'none'}}
+                onChange={(e) => searchMovies(e.target.value)}
+                style={{ width: '100%', padding: '8px 16px', borderRadius: '20px', border: 'none', background: '#333', color: 'white', fontSize: '14px', outline: 'none' }}
               />
             </div>
-            <div style={{display: 'flex', gap: '10px', alignItems: 'center'}}>
+
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
               {activeProfile && (
-                <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
-                  <div style={{width: '35px', height: '35px', borderRadius: '50%', background: '#e50914', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px'}}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ width: '35px', height: '35px', borderRadius: '50%', background: '#e50914', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>
                     {activeProfile.name[0].toUpperCase()}
                   </div>
-                  <span style={{color: 'white'}}>{activeProfile.name}</span>
+                  <span style={{ color: 'white' }}>{activeProfile.name}</span>
                 </div>
               )}
               <button onClick={() => { setCameraMode('recognize'); setShowCamera(true); }}>Face Login</button>
@@ -175,12 +195,12 @@ function App() {
             </div>
           </nav>
 
-          {message && <p style={{color: 'green', padding: '10px 40px'}}>{message}</p>}
+          {message && <p style={{ color: 'green', padding: '10px 40px' }}>{message}</p>}
 
           {showCamera && (
             <div className="camera-container">
               <Webcam ref={webcamRef} screenshotFormat="image/jpeg" width={400} />
-              <div style={{display: 'flex', gap: '10px', marginTop: '10px'}}>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
                 <button onClick={cameraMode === 'register' ? captureAndRegister : captureAndRecognize}>
                   {cameraMode === 'register' ? 'Register Face' : 'Recognize Me'}
                 </button>
@@ -190,42 +210,58 @@ function App() {
           )}
 
           {selectedMovie && (
-            <div style={{position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.95)', zIndex: 1000, display: 'flex', flexDirection: 'column'}}>
-              <div style={{display: 'flex', justifyContent: 'space-between', padding: '20px 40px', alignItems: 'center'}}>
-                <h2 style={{color: 'white'}}>{selectedMovie.title}</h2>
-                <button onClick={() => setSelectedMovie(null)} style={{background: '#e50914', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '4px', cursor: 'pointer', fontSize: '16px'}}>✕ Close</button>
+            <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.95)', zIndex: 1000, overflow: 'auto' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '20px 40px', alignItems: 'center' }}>
+                <h2 style={{ color: 'white' }}>{selectedMovie.title}</h2>
+                <button onClick={() => setSelectedMovie(null)} style={{ background: '#e50914', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '4px', cursor: 'pointer', fontSize: '16px' }}>✕ Close</button>
               </div>
-              <iframe
-                src={`https://www.playimdb.com/title/${selectedMovie.imdb_id}/`}
-                style={{width: '100%', height: '100%', border: 'none'}}
-                allowFullScreen
-                title={selectedMovie.title}
-              />
+
+              <div style={{ padding: '20px 40px', color: 'white' }}>
+                {(selectedMovie.thumbnail || selectedMovie.poster) && (
+                  <img
+                    src={selectedMovie.thumbnail || selectedMovie.poster}
+                    alt={selectedMovie.title}
+                    style={{ width: '220px', borderRadius: '8px', marginBottom: '20px' }}
+                  />
+                )}
+
+                <p>{selectedMovie.description || selectedMovie.overview}</p>
+                <p>Type: {selectedMovie.content_type || selectedMovie.media_type}</p>
+                <p>Rating: {selectedMovie.rating || 'N/A'}</p>
+                <p>Release Date: {selectedMovie.release_date || 'N/A'}</p>
+
+                {selectedMovie.trailer_url && (
+                  <a href={selectedMovie.trailer_url} target="_blank" rel="noopener noreferrer">
+                    <button>🎬 Watch Trailer</button>
+                  </a>
+                )}
+
+                {selectedMovie.watch_url && (
+                  <a href={selectedMovie.watch_url} target="_blank" rel="noopener noreferrer">
+                    <button>▶️ Watch Free / Official Link</button>
+                  </a>
+                )}
+
+                {selectedMovie.imdb_id && (
+                  <a href={`https://www.imdb.com/title/${selectedMovie.imdb_id}/`} target="_blank" rel="noopener noreferrer">
+                    <button>⭐ Open IMDb</button>
+                  </a>
+                )}
+              </div>
             </div>
           )}
 
           <h2 className="section-title">Profiles</h2>
-          <div style={{display: 'flex', gap: '15px', padding: '0 40px', marginBottom: '20px'}}>
+          <div style={{ display: 'flex', gap: '15px', padding: '0 40px', marginBottom: '20px' }}>
             {profiles.map(profile => (
-              <div key={profile.id} style={{textAlign: 'center', cursor: 'pointer'}}
+              <div key={profile.id} style={{ textAlign: 'center', cursor: 'pointer' }}
                 onClick={() => { setSelectedProfile(profile.id); setCameraMode('register'); setShowCamera(true); }}>
-                <div style={{width: '80px', height: '80px', borderRadius: '50%', background: activeProfile && activeProfile.id === profile.id ? '#e50914' : '#333', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px'}}>
+                <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: activeProfile && activeProfile.id === profile.id ? '#e50914' : '#333', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>
                   {profile.name[0]}
                 </div>
-                <p style={{marginTop: '8px', color: activeProfile && activeProfile.id === profile.id ? '#e50914' : 'white'}}>{profile.name}</p>
+                <p style={{ marginTop: '8px', color: activeProfile && activeProfile.id === profile.id ? '#e50914' : 'white' }}>{profile.name}</p>
               </div>
             ))}
-            <div style={{textAlign: 'center', cursor: 'pointer'}}
-              onClick={async () => {
-                const pname = prompt('Profile name?');
-                if (pname) {
-                  await axios.post(`${API}/profiles`, { profile: { name: pname, user_id: 1 }});
-                  loadProfiles();
-                }
-              }}>
-              <div style={{width: '80px', height: '80px', borderRadius: '50%', background: '#333', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px'}}>+</div>
-              <p style={{marginTop: '8px'}}>Add Profile</p>
-            </div>
           </div>
 
           {recommendations.length > 0 && (
@@ -242,11 +278,14 @@ function App() {
           <h2 className="section-title">
             {search ? `Search results for "${search}"` : 'Popular Movies'}
           </h2>
+
           <div className="content-grid">
-            {filteredMovies.length > 0 ? filteredMovies.map((movie) => (
+            {displayedMovies.length > 0 ? displayedMovies.map((movie) => (
               <MovieCard key={movie.id} movie={movie} />
             )) : (
-              <p style={{color: '#aaa', padding: '20px'}}>No movies found for "{search}"</p>
+              <p style={{ color: '#aaa', padding: '20px' }}>
+                {search ? `No movies found for "${search}"` : 'No movies available'}
+              </p>
             )}
           </div>
         </div>
@@ -256,3 +295,4 @@ function App() {
 }
 
 export default App;
+```
