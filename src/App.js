@@ -3,7 +3,7 @@ import axios from 'axios';
 import Webcam from 'react-webcam';
 import './App.css';
 
-const API = 'http://localhost:3000/api/v1';
+const API = 'https://smartview-backend.onrender.com/api/v1';
 
 function App() {
   const [currentPage, setCurrentPage] = useState('login');
